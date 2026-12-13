@@ -1,0 +1,4 @@
+{"auto":true,"src":"D:\\My Drive\\Education\\Columbia M.Arch\\5. Fall 2026\\Studio Advance V\\04_Physical Model\\10x10 EAST bridge\\source_10x10_EAST.3dm","out":"D:\\My Drive\\Education\\Columbia M.Arch\\5. Fall 2026\\Studio Advance V\\04_Physical Model\\10x10 EAST bridge\\mold\\",
+"CX":35.0,"CY":20.0,"ZR":6.40,
+"doors":[{"p1":[33.28,15.485],"p2":[34.28,15.461],"sill":7.41,"head":9.28}],
+"cut":{"x":30.0,"keep":"gt"}}

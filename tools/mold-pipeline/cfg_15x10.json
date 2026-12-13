@@ -1,0 +1,4 @@
+{"auto":true,"src":"D:\\My Drive\\Education\\Columbia M.Arch\\5. Fall 2026\\Studio Advance V\\04_Physical Model\\15x10 bridge\\source_15x10.3dm","out":"D:\\My Drive\\Education\\Columbia M.Arch\\5. Fall 2026\\Studio Advance V\\04_Physical Model\\15x10 bridge\\mold\\",
+"CX":25.0,"CY":17.5,"ZR":6.40,
+"doors":[{"p1":[29.698,14.5],"p2":[29.730,15.5],"sill":7.41,"head":9.46},{"p1":[20.302,14.5],"p2":[20.270,15.5],"sill":7.41,"head":9.46}],
+"cut":{"x":30.0,"keep":"lt"}}
