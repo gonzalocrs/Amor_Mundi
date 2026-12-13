@@ -49,25 +49,34 @@ def work(z):
 if __name__=='__main__':
     import multiprocessing as mp
     with mp.Pool(max(1,min(8,(os.cpu_count() or 2)-1))) as pool: RES=pool.map(work,list(zs),chunksize=4)
+    # door depth per slice from the jamb strips, then a running median so course steps don't give fins
+    def jamb_u(Wz,d):
+        c=np.array(d['c']); t=np.array(d['t']); n=np.array(d['n']); hw=d['w']/2; us=[]
+        for sg in (1,-1):
+            a=c+sg*(hw+0.15)*t; b=c+sg*(hw+1.2)*t
+            piece=Wz.intersection(Polygon([a-25*n,b-25*n,b+25*n,a+25*n]))
+            if piece.is_empty: continue
+            comps=[g for g in getattr(piece,'geoms',[piece]) if g.geom_type=='Polygon' and g.area>0.05]
+            if not comps: continue
+            comp=min(comps,key=lambda g:abs(((np.array(g.centroid.coords[0])-c)@n)))
+            u=(np.array(comp.exterior.coords)-c)@n; us.append((u.min(),u.max()))
+        return (min(q[0] for q in us)-0.05, max(q[1] for q in us)+0.3) if us else None
+    for d in DOORS:
+        idx=[k for k,z in enumerate(zs) if d['z0']-0.05<z<d['z1']+0.05]
+        raw={k:jamb_u(RES[k][0],d) for k in idx}
+        good=[k for k in idx if raw[k] is not None]
+        U={}
+        for k in good:
+            win=[raw[q] for q in good if abs(q-k)<=6]
+            U[k]=(float(np.median([w[0] for w in win])),float(np.median([w[1] for w in win])))
+        d['U']=U
+        if U: print('door u0 range',round(min(v[0] for v in U.values()),2),round(max(v[0] for v in U.values()),2),'u1',round(min(v[1] for v in U.values()),2),round(max(v[1] for v in U.values()),2))
     S=[]; room_prev=None
-    for z,(Wz,ru) in zip(zs,RES):
+    for kz,(z,(Wz,ru)) in enumerate(zip(zs,RES)):
         fill=Polygon()
         for d in DOORS:
-            if d['z0']-0.05<z<d['z1']+0.05:
-                c=np.array(d['c']); t=np.array(d['t']); n=np.array(d['n']); hw=d['w']/2
-                us=[]
-                for sg in (1,-1):
-                    a=c+sg*(hw+0.15)*t; b=c+sg*(hw+1.2)*t
-                    strip=Polygon([a-25*n,b-25*n,b+25*n,a+25*n])
-                    piece=Wz.intersection(strip)
-                    if piece.is_empty: continue
-                    comps=[g for g in getattr(piece,'geoms',[piece]) if g.geom_type=='Polygon' and g.area>0.05]
-                    if not comps: continue
-                    comp=min(comps,key=lambda g:abs(((np.array(g.centroid.coords[0])-c)@n)))
-                    P=np.array(comp.exterior.coords); u=(P-c)@n
-                    us.append((u.min(),u.max()))
-                if not us: continue
-                u0=min(q[0] for q in us)-0.05; u1=max(q[1] for q in us)+0.3
+            if kz in d['U']:
+                c=np.array(d['c']); t=np.array(d['t']); n=np.array(d['n']); hw=d['w']/2; u0,u1=d['U'][kz]
                 f=Polygon([c-hw*t+u0*n,c+hw*t+u0*n,c+hw*t+u1*n,c-hw*t+u1*n]).intersection(Wz.convex_hull)
                 fill=fill.union(f)
         if not fill.is_empty: Wz=unary_union([Wz,fill.buffer(0.05)]).buffer(0)
@@ -93,7 +102,7 @@ if __name__=='__main__':
     holes=[Polygon(h) for p in gs for h in p.interiors if Polygon(h).contains(O)]
     inner=min(holes,key=lambda h:h.area).buffer(0.08,join_style=2)
     ring=outer.difference(inner)
-    for d in DOORS: d.pop('room_below',None)
+    for d in DOORS: d.pop('U',None)
     # course bounds from brick bottoms
     BR=get(CFG['bricks'])
     zb=sorted(set(round(m.bounds[0,2],1) for m in BR))
