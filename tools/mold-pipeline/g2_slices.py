@@ -85,7 +85,10 @@ if __name__=='__main__':
         E=Polygon(big.exterior)
         holes=[Polygon(h) for p in gs for h in p.interiors if Polygon(h).contains(O)]
         room=min(holes,key=lambda h:h.area) if holes else Polygon()
-        if room.is_empty: print('NO ROOM at z',round(z,2))
+        if room.is_empty:
+            print('NO ROOM at z',round(z,2),'-> using the room of the slice below')
+            room=room_prev.intersection(E).buffer(0) if room_prev is not None else room
+        room_prev=room
         r=ru.intersection(E) if ru is not None else Polygon()
         E=clipg(E); room=clipg(room); r=clipg(r); fillc=clipg(fill) if not fill.is_empty else Polygon()
         S.append(dict(z=z,E=E,room=room,fill=fillc,roof=unary_union([E.difference(room),r]).buffer(0),body=room.difference(r).buffer(0)))
